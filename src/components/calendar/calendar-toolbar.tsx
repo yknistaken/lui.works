@@ -29,7 +29,13 @@ type CalendarToolbarProps = {
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
-  onCreate: () => void;
+  onCreate?: () => void;
+  showCreateButton?: boolean;
+  viewOptions?: readonly {
+    value: CalendarView;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[];
 };
 
 const viewOptions = [
@@ -59,7 +65,11 @@ export function CalendarToolbar({
   onNext,
   onToday,
   onCreate,
+  showCreateButton = true,
+  viewOptions: incomingViewOptions,
 }: CalendarToolbarProps) {
+  const activeViewOptions = incomingViewOptions ?? viewOptions;
+
   return (
     <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
       <div className="flex flex-col gap-4">
@@ -73,7 +83,7 @@ export function CalendarToolbar({
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="inline-flex items-center gap-2 rounded-2xl bg-slate-100 p-1">
-              {viewOptions.map((option) => {
+              {activeViewOptions.map((option) => {
                 const Icon = option.icon;
 
                 return (
@@ -103,9 +113,11 @@ export function CalendarToolbar({
               <Button variant="outline" size="icon" className="rounded-2xl border-slate-200 bg-white" onClick={onNext}>
                 <ChevronRight className="size-4" />
               </Button>
-              <Button className="rounded-2xl bg-slate-950 hover:bg-slate-800" onClick={onCreate}>
-                İçerik Ekle
-              </Button>
+              {showCreateButton && onCreate ? (
+                <Button className="rounded-2xl bg-slate-950 hover:bg-slate-800" onClick={onCreate}>
+                  İçerik Ekle
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>

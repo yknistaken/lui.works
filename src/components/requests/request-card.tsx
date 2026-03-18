@@ -1,5 +1,6 @@
 import { CalendarDays, Flag, Paperclip, UserRound } from "lucide-react";
 
+import { MediaPreview } from "@/components/shared/media-preview";
 import { RequestStatusPill } from "@/components/requests/request-status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +19,14 @@ export function RequestCard({ request, brand, mode, onAccept, onReject, onConver
   return (
     <Card className="rounded-[28px] border-slate-200 bg-white shadow-sm">
       <CardContent className="space-y-5 p-6">
+        <MediaPreview
+          thumbnailUrl={request.mediaType === "image" ? request.attachmentUrl : null}
+          previewUrl={request.attachmentUrl}
+          originalFileUrl={request.attachmentUrl}
+          mediaType={request.mediaType}
+          alt={`${request.title} eki`}
+          aspectClassName="aspect-[16/9]"
+        />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-xs font-semibold tracking-[0.16em] uppercase text-slate-400">{brand.name}</div>

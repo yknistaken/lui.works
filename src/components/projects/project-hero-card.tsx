@@ -1,5 +1,6 @@
 import { CalendarDays, FolderKanban, MonitorPlay, UserRound } from "lucide-react";
 
+import { MediaPreview } from "@/components/shared/media-preview";
 import { Card, CardContent } from "@/components/ui/card";
 import { type MockTaskVersion, type TaskDetail } from "@/lib/mock-data";
 
@@ -73,15 +74,24 @@ export function ProjectHeroCard({ task, activeVersion }: ProjectHeroCardProps) {
           <div className="flex h-full min-h-72 flex-col justify-between rounded-[24px] border border-white/10 bg-white/6 p-5">
             <div className="space-y-2">
               <div className="text-xs font-medium tracking-[0.2em] uppercase text-white/60">
-                Icerik Onizleme
+                İçerik Önizleme
               </div>
               <div className="text-2xl font-semibold">{task.previewType}</div>
               <div className="text-sm text-white/72">{task.previewLabel}</div>
             </div>
 
             <div className="grid gap-4">
+              <MediaPreview
+                thumbnailUrl={activeVersion.thumbnailUrl ?? task.thumbnailUrl}
+                previewUrl={activeVersion.previewUrl ?? task.previewUrl}
+                originalFileUrl={activeVersion.originalFileUrl ?? task.originalFileUrl}
+                mediaType={activeVersion.mediaType ?? task.mediaType}
+                alt={`${task.title} medya önizlemesi`}
+                className="border-white/10 bg-white/8"
+                aspectClassName="aspect-[16/10]"
+              />
               <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-                <div className="text-sm text-white/72">Guncel versiyon notu</div>
+                <div className="text-sm text-white/72">Güncel versiyon notu</div>
                 <div className="mt-2 text-base font-medium">{activeVersion.title}</div>
               </div>
               <div className="grid grid-cols-3 gap-3">

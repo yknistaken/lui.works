@@ -77,6 +77,10 @@ export type MockTask = {
   brief: string;
   caption: string;
   optionalFileName: string | null;
+  thumbnailUrl: string | null;
+  previewUrl: string | null;
+  originalFileUrl: string | null;
+  mediaType: "image" | "video" | "document" | "other" | null;
   previewLabel: string;
   previewType: string;
   currentVersionId: string;
@@ -92,6 +96,10 @@ export type MockTaskVersion = {
   createdBy: string;
   changeSummary: string;
   previewSummary: string;
+  thumbnailUrl: string | null;
+  previewUrl: string | null;
+  originalFileUrl: string | null;
+  mediaType: "image" | "video" | "document" | "other" | null;
 };
 
 export type MockComment = {
@@ -119,6 +127,8 @@ export type MockApproval = {
 export type MockRequest = {
   id: string;
   brandId: string;
+  clientUserId: string;
+  clientName: string;
   title: string;
   description: string;
   platform: SocialPlatform;
@@ -127,6 +137,8 @@ export type MockRequest = {
   dueDate: string;
   priority: RequestPriority;
   attachmentName: string | null;
+  attachmentUrl: string | null;
+  mediaType: "image" | "video" | "document" | "other" | null;
   note: string;
   status: RequestStatus;
   requesterName: string;
@@ -320,6 +332,10 @@ export const tasks: MockTask[] = [
     brief: "Kurumsal musterinin panel yatirimi sonrasi elde ettigi tasarruf hikayesi.",
     caption: "Gercek bir saha orneginde gunes enerjisinin yatirima donusunu anlatıyoruz.",
     optionalFileName: "evcil-case-v2.mp4",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "video",
     previewLabel: "16:9 video onizleme",
     previewType: "Video kurgusu",
     currentVersionId: "version-evcil-case-video-v2",
@@ -340,6 +356,10 @@ export const tasks: MockTask[] = [
     brief: "Yeni sarj istasyonunun teknik ozelliklerini anlatan 6 slide carousel.",
     caption: "Yeni nesil sarj istasyonumuzla hiz ve guvenlik bir arada.",
     optionalFileName: "evc-carousel-v1.fig",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
     previewLabel: "4:5 carousel",
     previewType: "Sosyal medya tasarimi",
     currentVersionId: "version-evc-carousel-v1",
@@ -360,6 +380,10 @@ export const tasks: MockTask[] = [
     brief: "Ogrenci deneyimi ve basvuru tarihlerini anlatan hizli reels akisi.",
     caption: "Basvuru donemi basladi. Son tarihleri kacirmayin.",
     optionalFileName: "pn-reels-v3.mp4",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "video",
     previewLabel: "9:16 motion",
     previewType: "Reels kurgusu",
     currentVersionId: "version-pn-reels-v3",
@@ -380,6 +404,10 @@ export const tasks: MockTask[] = [
     brief: "Kurumsal koleksiyon lansmani icin fuar odakli banner varyasyonlari.",
     caption: "Yeni koleksiyonumuzu sektore ozel etkinlikte tanitiyoruz.",
     optionalFileName: "ozen-banner-v2.psd",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
     previewLabel: "1200x628 banner",
     previewType: "Banner tasarimi",
     currentVersionId: "version-ozen-banner-v2",
@@ -400,6 +428,10 @@ export const tasks: MockTask[] = [
     brief: "Webinar kayit toplamak icin davet gorseli ve tanitim copy seti.",
     caption: "Canli webinarimiza katilin, urunun is akisiniza etkisini birlikte konusalim.",
     optionalFileName: "wissen-webinar-v2.pdf",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
     previewLabel: "Webinar duyuru seti",
     previewType: "LinkedIn iletişimi",
     currentVersionId: "version-wissen-webinar-v2",
@@ -417,6 +449,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Hilal Team",
     changeSummary: "Musteri hikayesi ve enerji tasarrufu verileri ilk kez işlendi.",
     previewSummary: "Acilis, saha goruntusu ve sonucta tasarruf verisi ile anlatim yapisi.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "video",
   },
   {
     id: "version-evcil-case-video-v2",
@@ -428,6 +464,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Hilal Team",
     changeSummary: "Logo gecisleri yumusatildi ve son ekran daha kurumsal hale getirildi.",
     previewSummary: "Kurumsal tona yakinlastirilmis guncel saha hikayesi videosu.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "video",
   },
   {
     id: "version-evc-carousel-v1",
@@ -439,6 +479,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Busra Team",
     changeSummary: "Guc, ekran ve baglanti ozellikleri 6 slide yapida sunuldu.",
     previewSummary: "Yeni istasyonun one cikan teknik faydalari tek akista veriliyor.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
   },
   {
     id: "version-pn-reels-v1",
@@ -450,6 +494,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Hilal Team",
     changeSummary: "Takvim ve basvuru basliklari hizli kurguda toplandi.",
     previewSummary: "Basvuru donemine giris yapan ilk reels versiyonu.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "video",
   },
   {
     id: "version-pn-reels-v2",
@@ -461,6 +509,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Hilal Team",
     changeSummary: "CTA karti ve son ekran basvuru tarihleri ile guncellendi.",
     previewSummary: "Daha net tarihler ve daha hizli bir akış eklendi.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "video",
   },
   {
     id: "version-pn-reels-v3",
@@ -472,6 +524,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Hilal Team",
     changeSummary: "Final renk duzeltmeleri tamamlandi.",
     previewSummary: "Yayina hazir reels final paketi.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "video",
   },
   {
     id: "version-ozen-banner-v1",
@@ -483,6 +539,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Kaan Team",
     changeSummary: "Urun crop ve koleksiyon basliklari yerlestirildi.",
     previewSummary: "Yeni koleksiyon duyurusu icin ana banner taslagi.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
   },
   {
     id: "version-ozen-banner-v2",
@@ -494,6 +554,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Kaan Team",
     changeSummary: "Etkinlik tarihi ve stand bilgileri eklendi.",
     previewSummary: "Kurumsal etkinlik odakli ikinci banner versiyonu.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
   },
   {
     id: "version-wissen-webinar-v1",
@@ -505,6 +569,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Cihad Team",
     changeSummary: "Konusmaci ve tarih bilgileri ile ilk draft hazirlandi.",
     previewSummary: "Kayit odakli webinar duyuru seti ilk versiyonu.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
   },
   {
     id: "version-wissen-webinar-v2",
@@ -516,6 +584,10 @@ export const taskVersions: MockTaskVersion[] = [
     createdBy: "Cihad Team",
     changeSummary: "Kayit CTA'si buyutuldu ve mesaj sadeleştirildi.",
     previewSummary: "Musteri onayina giden guncel webinar iletisim seti.",
+    thumbnailUrl: null,
+    previewUrl: null,
+    originalFileUrl: null,
+    mediaType: "document",
   },
 ];
 
@@ -589,6 +661,8 @@ export const requests: MockRequest[] = [
   {
     id: "request-evcil-1",
     brandId: "evcil-solar-enerji",
+    clientUserId: "muharrem@lui.works",
+    clientName: "Muharrem Bey",
     title: "Gunes Enerjisi ROI Infografik Talebi",
     description: "Kurumsal musterilere yonelik geri donus suresi infografik icerigi hazirlanmasi talep ediliyor.",
     platform: "LinkedIn",
@@ -597,6 +671,8 @@ export const requests: MockRequest[] = [
     dueDate: "2026-03-23",
     priority: "yuksek",
     attachmentName: "roi-verileri.xlsx",
+    attachmentUrl: null,
+    mediaType: "document",
     note: "B2B hedef kitleye uygun, veri odakli bir ton tercih edelim.",
     status: "new_request",
     requesterName: "Muharrem Evcil",
@@ -609,6 +685,8 @@ export const requests: MockRequest[] = [
   {
     id: "request-evc-1",
     brandId: "evc-charge",
+    clientUserId: "fatih@lui.works",
+    clientName: "Fatih Bey",
     title: "Saha Kurulum Story Serisi",
     description: "Kurulum sahasindan 4 parcalik story icerigi planlanmasi.",
     platform: "Instagram",
@@ -617,6 +695,8 @@ export const requests: MockRequest[] = [
     dueDate: "2026-03-22",
     priority: "orta",
     attachmentName: null,
+    attachmentUrl: null,
+    mediaType: null,
     note: "Saha ekibinden gorsel bekleniyor.",
     status: "in_review",
     requesterName: "Fatih EVC",
@@ -629,6 +709,8 @@ export const requests: MockRequest[] = [
   {
     id: "request-ozen-1",
     brandId: "ozen-mensucat",
+    clientUserId: "sertan@lui.works",
+    clientName: "Sertan Bey",
     title: "Fuar Daveti Banner Talebi",
     description: "Sektor fuari icin duyuru ve davet banner'i talep edildi.",
     platform: "LinkedIn",
@@ -637,6 +719,8 @@ export const requests: MockRequest[] = [
     dueDate: "2026-03-24",
     priority: "acil",
     attachmentName: "fuar-brief.pdf",
+    attachmentUrl: null,
+    mediaType: "document",
     note: "Stand numarasi ve salon bilgisi eklenmeli.",
     status: "accepted",
     requesterName: "Sertan Ozen",
@@ -649,6 +733,8 @@ export const requests: MockRequest[] = [
   {
     id: "request-wissen-1",
     brandId: "wissen-tech",
+    clientUserId: "caner@lui.works",
+    clientName: "Caner Bey",
     title: "Webinar Reminder Postu",
     description: "Planlanan webinar icin son hafta hatirlatma postu.",
     platform: "LinkedIn",
@@ -657,6 +743,8 @@ export const requests: MockRequest[] = [
     dueDate: "2026-03-19",
     priority: "yuksek",
     attachmentName: null,
+    attachmentUrl: null,
+    mediaType: null,
     note: "Mevcut webinar yaratıcı seti ile uyumlu olsun.",
     status: "planned",
     requesterName: "Caner Wissen",

@@ -79,9 +79,9 @@ export const clientNavigation: NavigationItem[] = [
   },
   {
     href: "/client/brands",
-    label: "Markalarım",
+    label: "Markam",
     icon: Building2,
-    description: "Yetkili markalar",
+    description: "Marka bilgileri",
   },
   {
     href: "/client/approvals",
@@ -94,6 +94,12 @@ export const clientNavigation: NavigationItem[] = [
     label: "Talepler",
     icon: MessagesSquare,
     description: "Talep takibi",
+  },
+  {
+    href: "/client/calendar",
+    label: "Takvim",
+    icon: CalendarDays,
+    description: "Yayın planı",
   },
   {
     href: "/client/settings",

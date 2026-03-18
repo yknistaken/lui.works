@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 
+import { MediaPreview } from "@/components/shared/media-preview";
+import { useTasks } from "@/components/providers/tasks-provider";
+import { SheetFormLayout } from "@/components/shared/sheet-form-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { MockBrand, RequestPriority, SocialPlatform } from "@/lib/mock-data";
+import { uploadFile } from "@/lib/storage";
 
 const priorities: RequestPriority[] = ["dusuk", "orta", "yuksek", "acil"];
 const platforms: SocialPlatform[] = ["Instagram", "Facebook", "TikTok", "LinkedIn", "YouTube"];
@@ -27,6 +30,8 @@ type RequestFormDialogProps = {
     dueDate: string;
     priority: RequestPriority;
     attachmentName: string | null;
+    attachmentUrl?: string | null;
+    mediaType?: "image" | "video" | "document" | "other" | null;
     note: string;
     requesterName: string;
     requesterEmail: string;
@@ -42,6 +47,7 @@ export function RequestFormDialog({
   brandIds,
   onSubmit,
 }: RequestFormDialogProps) {
+  const { notify } = useTasks();
   const selectableBrands = brandIds?.length
     ? brands.filter((brand) => brandIds.includes(brand.id))
     : brands;
@@ -55,9 +61,12 @@ export function RequestFormDialog({
     dueDate: "2026-03-22",
     priority: "orta" as RequestPriority,
     attachmentName: "",
+    attachmentUrl: null as string | null,
+    mediaType: null as "image" | "video" | "document" | "other" | null,
     note: "",
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const updateField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -68,6 +77,8 @@ export function RequestFormDialog({
     await onSubmit({
       ...form,
       attachmentName: form.attachmentName || null,
+      attachmentUrl: form.attachmentUrl,
+      mediaType: form.mediaType,
       requesterName,
       requesterEmail,
     });
@@ -83,18 +94,57 @@ export function RequestFormDialog({
       dueDate: "2026-03-22",
       priority: "orta",
       attachmentName: "",
+      attachmentUrl: null,
+      mediaType: null,
       note: "",
     });
   };
 
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const uploaded = await uploadFile(file);
+      setForm((current) => ({
+        ...current,
+        attachmentName: uploaded.fileName,
+        attachmentUrl: uploaded.publicUrl,
+        mediaType: uploaded.mediaType,
+      }));
+      notify("Dosya başarıyla yüklendi.");
+    } catch {
+      notify("Dosya yüklenemedi", "error");
+    } finally {
+      setIsUploading(false);
+      event.target.value = "";
+    }
+  };
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full border-slate-200 bg-slate-50 p-0 sm:max-w-[720px]">
-        <SheetHeader className="border-b border-slate-200 bg-white p-6 text-left">
-          <SheetTitle>Yeni Talep Oluştur</SheetTitle>
-          <SheetDescription>Müşteri talebinizi ajans ekibine iletin.</SheetDescription>
-        </SheetHeader>
-        <div className="space-y-5 p-6">
+    <SheetFormLayout
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Yeni Talep Oluştur"
+      description="Müşteri talebinizi ajans ekibine iletin."
+      maxWidthClassName="sm:max-w-[720px]"
+      footer={
+        <div className="flex gap-3">
+          <Button variant="outline" className="h-12 flex-1 rounded-2xl border-slate-200 bg-white" onClick={() => onOpenChange(false)}>
+            İptal
+          </Button>
+          <Button disabled={isSaving || isUploading || !form.title.trim() || !form.description.trim()} className="h-12 flex-1 rounded-2xl bg-slate-950 hover:bg-slate-800" onClick={handleSubmit}>
+            {isSaving ? "Kaydediliyor..." : "Talep Oluştur"}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-5 pb-4">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="space-y-2 text-sm font-medium text-slate-700">
               <span>Marka</span>
@@ -153,22 +203,33 @@ export function RequestFormDialog({
           </div>
           <label className="space-y-2 text-sm font-medium text-slate-700">
             <span>Ek Dosya</span>
-            <Input type="file" onChange={(event) => updateField("attachmentName", event.target.files?.[0]?.name ?? "")} className="h-12 rounded-2xl border-slate-200 bg-white" />
+            {form.attachmentUrl ? (
+              <div className="max-h-64 overflow-y-auto">
+                <MediaPreview
+                  thumbnailUrl={form.mediaType === "image" ? form.attachmentUrl : null}
+                  previewUrl={form.attachmentUrl}
+                  originalFileUrl={form.attachmentUrl}
+                  mediaType={form.mediaType}
+                  alt="Talep eki önizlemesi"
+                  className="mb-3"
+                  aspectClassName="aspect-[4/3]"
+                />
+              </div>
+            ) : null}
+            <Input type="file" onChange={handleFileChange} className="h-12 rounded-2xl border-slate-200 bg-white" />
+            <p className="text-xs text-slate-500">
+              {isUploading
+                ? "Dosya yükleniyor..."
+                : form.attachmentName
+                  ? `${form.attachmentName} yüklendi`
+                  : "Talebiniz için görsel, video veya doküman yükleyebilirsiniz."}
+            </p>
           </label>
           <label className="space-y-2 text-sm font-medium text-slate-700">
             <span>Not</span>
             <textarea value={form.note} onChange={(event) => updateField("note", event.target.value)} className="min-h-24 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none" />
           </label>
-          <div className="flex gap-3 border-t border-slate-200 pt-4">
-            <Button variant="outline" className="h-12 flex-1 rounded-2xl border-slate-200 bg-white" onClick={() => onOpenChange(false)}>
-              İptal
-            </Button>
-            <Button disabled={isSaving || !form.title.trim() || !form.description.trim()} className="h-12 flex-1 rounded-2xl bg-slate-950 hover:bg-slate-800" onClick={handleSubmit}>
-              {isSaving ? "Kaydediliyor..." : "Talep Oluştur"}
-            </Button>
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
+      </div>
+    </SheetFormLayout>
   );
 }

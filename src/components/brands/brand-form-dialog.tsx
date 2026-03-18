@@ -5,15 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { Plus, Upload, X } from "lucide-react";
 
+import { SheetFormLayout } from "@/components/shared/sheet-form-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import type { ClientContact, MockBrand, SocialPlatform } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
@@ -238,16 +232,37 @@ export function BrandFormDialog({
   const selectedManagerCount = values.clientContacts.filter((contact) => contact.isManager).length;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full border-slate-200 bg-slate-50 p-0 sm:max-w-[760px]">
-        <SheetHeader className="border-b border-slate-200 bg-white p-6 text-left">
-          <SheetTitle>{brand ? "Markayı Düzenle" : "Marka Ekle"}</SheetTitle>
-          <SheetDescription>
-            Müşteri sorumlusu, ajans ekibi ve aktif platformları tek ekrandan yönetin.
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="space-y-5 p-6">
+    <SheetFormLayout
+      open={open}
+      onOpenChange={onOpenChange}
+      title={brand ? "Markayı Düzenle" : "Marka Ekle"}
+      description="Müşteri sorumlusu, ajans ekibi ve aktif platformları tek ekrandan yönetin."
+      maxWidthClassName="sm:max-w-[760px]"
+      footer={
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button
+            variant="outline"
+            className="h-12 flex-1 rounded-2xl border-slate-200 bg-white"
+            onClick={() => onOpenChange(false)}
+          >
+            İptal
+          </Button>
+          <Button
+            disabled={
+              isSaving ||
+              !values.name.trim() ||
+              !values.sector.trim() ||
+              !values.clientContacts.some((contact) => contact.name.trim() && contact.email.trim())
+            }
+            className="h-12 flex-1 rounded-2xl bg-slate-950 hover:bg-slate-800"
+            onClick={handleSubmit}
+          >
+            {isSaving ? "Kaydediliyor..." : "Kaydet"}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-5 pb-4">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="space-y-2 text-sm font-medium text-slate-700">
               <span>Marka adı</span>
@@ -445,30 +460,7 @@ export function BrandFormDialog({
               <option value="inactive">Pasif</option>
             </select>
           </label>
-
-          <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row">
-            <Button
-              variant="outline"
-              className="h-12 flex-1 rounded-2xl border-slate-200 bg-white"
-              onClick={() => onOpenChange(false)}
-            >
-              İptal
-            </Button>
-            <Button
-              disabled={
-                isSaving ||
-                !values.name.trim() ||
-                !values.sector.trim() ||
-                !values.clientContacts.some((contact) => contact.name.trim() && contact.email.trim())
-              }
-              className="h-12 flex-1 rounded-2xl bg-slate-950 hover:bg-slate-800"
-              onClick={handleSubmit}
-            >
-              {isSaving ? "Kaydediliyor..." : "Kaydet"}
-            </Button>
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
+      </div>
+    </SheetFormLayout>
   );
 }

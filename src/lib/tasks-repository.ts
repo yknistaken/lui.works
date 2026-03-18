@@ -5,19 +5,24 @@ import {
   comments as fallbackComments,
   getClientBrandIds,
   projects as fallbackProjects,
+  requests as fallbackRequests,
   tasks as fallbackTasks,
   taskVersions as fallbackTaskVersions,
   type MockBrand,
   type MockProject,
+  type MockRequest,
   type TaskDetail,
   type MockTaskVersion,
+  type MockTask,
   type TaskStatus,
+  type RequestStatus,
 } from "@/lib/mock-data";
 import {
   mapApprovalRow,
   mapBrandRow,
   mapCommentRow,
   mapProjectRow,
+  mapRequestRow,
   mapTaskRow,
   mapTaskVersionRow,
   type WorkspaceSnapshot,
@@ -37,7 +42,61 @@ function getFallbackCreatedAt() {
   return "Simdi";
 }
 
+const FALLBACK_STORAGE_KEYS = {
+  requests: "lui-fallback-requests",
+  tasks: "lui-fallback-tasks",
+  taskVersions: "lui-fallback-task-versions",
+} as const;
+
+function canUseStorage() {
+  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+}
+
+function readFallbackCollection<T>(key: string, fallback: T[]): T[] {
+  if (!canUseStorage()) {
+    return fallback;
+  }
+
+  const raw = window.localStorage.getItem(key);
+
+  if (!raw) {
+    return fallback;
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as T[];
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeFallbackCollection<T>(key: string, value: T[]) {
+  if (!canUseStorage()) {
+    return;
+  }
+
+  window.localStorage.setItem(key, JSON.stringify(value));
+}
+
+function mergeById<T extends { id: string }>(base: T[], extra: T[]) {
+  const map = new Map<string, T>();
+
+  [...base, ...extra].forEach((item) => {
+    map.set(item.id, item);
+  });
+
+  return Array.from(map.values());
+}
+
 function getFallbackSnapshot(session: MockSession | null): WorkspaceSnapshot {
+  const persistedTasks = readFallbackCollection<MockTask>(FALLBACK_STORAGE_KEYS.tasks, []);
+  const persistedTaskVersions = readFallbackCollection<MockTaskVersion>(
+    FALLBACK_STORAGE_KEYS.taskVersions,
+    [],
+  );
+  const mergedTasks = mergeById(fallbackTasks, persistedTasks);
+  const mergedTaskVersions = mergeById(fallbackTaskVersions, persistedTaskVersions);
   const brandIds = session ? getClientBrandIds(session) : fallbackBrands.map((item) => item.id);
   const visibleBrands =
     session?.role === "client"
@@ -49,21 +108,37 @@ function getFallbackSnapshot(session: MockSession | null): WorkspaceSnapshot {
       : fallbackProjects;
   const visibleTasks =
     session?.role === "client"
-      ? fallbackTasks.filter((item) => brandIds.includes(item.brandId))
-      : fallbackTasks;
+      ? mergedTasks.filter((item) => brandIds.includes(item.brandId))
+      : mergedTasks;
   const taskIds = new Set(visibleTasks.map((item) => item.id));
   const versionIds = new Set(
-    fallbackTaskVersions.filter((item) => taskIds.has(item.taskId)).map((item) => item.id),
+    mergedTaskVersions.filter((item) => taskIds.has(item.taskId)).map((item) => item.id),
   );
 
   return {
     brands: visibleBrands,
     projects: visibleProjects,
     tasks: visibleTasks,
-    taskVersions: fallbackTaskVersions.filter((item) => taskIds.has(item.taskId)),
+    taskVersions: mergedTaskVersions.filter((item) => taskIds.has(item.taskId)),
     comments: fallbackComments.filter((item) => taskIds.has(item.taskId) && versionIds.has(item.taskVersionId)),
     approvals: fallbackApprovals.filter((item) => taskIds.has(item.taskId) && versionIds.has(item.taskVersionId)),
   };
+}
+
+function getFallbackRequests(session: MockSession | null) {
+  const persistedRequests = readFallbackCollection<MockRequest>(FALLBACK_STORAGE_KEYS.requests, []);
+  const mergedRequests = mergeById(fallbackRequests, persistedRequests);
+
+  if (session?.role === "client") {
+    const brandIds = getClientBrandIds(session);
+    return mergedRequests.filter(
+      (item) =>
+        brandIds.includes(item.brandId) &&
+        (item.clientUserId === session.email || item.requesterEmail === session.email),
+    );
+  }
+
+  return mergedRequests;
 }
 
 export async function fetchWorkspaceSnapshot(
@@ -133,6 +208,37 @@ export async function fetchWorkspaceSnapshot(
       comments,
       approvals,
     },
+    source: "supabase",
+  };
+}
+
+export async function fetchRequests(
+  session: MockSession | null,
+): Promise<RepositoryResult<MockRequest[]>> {
+  const client = getSupabaseClient();
+
+  if (!client) {
+    return {
+      data: getFallbackRequests(session),
+      source: "fallback",
+    };
+  }
+
+  let query = client.from("requests").select("*").order("created_at", { ascending: false });
+
+  if (session?.role === "client") {
+    const brandIds = getClientBrandIds(session);
+    query = query.in("brand_id", brandIds).eq("client_user_id", session.email);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw error;
+  }
+
+  return {
+    data: (data ?? []).map(mapRequestRow),
     source: "supabase",
   };
 }
@@ -252,6 +358,10 @@ export async function createTaskVersionAndUpdateTask(input: {
   title: string;
   changeSummary: string;
   previewSummary: string;
+  thumbnailUrl: string | null;
+  previewUrl: string | null;
+  originalFileUrl: string | null;
+  mediaType: MockTaskVersion["mediaType"];
   nextStatus: TaskStatus;
 }) {
   const client = getSupabaseClient();
@@ -267,6 +377,10 @@ export async function createTaskVersionAndUpdateTask(input: {
       createdBy: input.actorName,
       changeSummary: input.changeSummary,
       previewSummary: input.previewSummary,
+      thumbnailUrl: input.thumbnailUrl,
+      previewUrl: input.previewUrl,
+      originalFileUrl: input.originalFileUrl,
+      mediaType: input.mediaType,
     };
   }
 
@@ -281,6 +395,10 @@ export async function createTaskVersionAndUpdateTask(input: {
         created_by: input.actorName,
         change_summary: input.changeSummary,
         preview_summary: input.previewSummary,
+        thumbnail_url: input.thumbnailUrl,
+        preview_url: input.previewUrl,
+        original_file_url: input.originalFileUrl,
+        media_type: input.mediaType,
       } as never,
     )
     .select("*")
@@ -465,6 +583,41 @@ export async function createCalendarTaskRecord(input: {
   const client = getSupabaseClient();
 
   if (!client) {
+    const currentTasks = readFallbackCollection<MockTask>(FALLBACK_STORAGE_KEYS.tasks, []);
+    const currentVersions = readFallbackCollection<MockTaskVersion>(FALLBACK_STORAGE_KEYS.taskVersions, []);
+    writeFallbackCollection(
+      FALLBACK_STORAGE_KEYS.tasks,
+      mergeById(currentTasks, [
+        {
+          id: input.task.id,
+          projectId: input.task.projectId,
+          brandId: input.task.brandId,
+          title: input.task.title,
+          platform: input.task.platform,
+          contentType: input.task.contentType,
+          status: input.task.status,
+          dueDate: input.task.dueDate,
+          scheduledDate: input.task.scheduledDate,
+          scheduledTime: input.task.scheduledTime,
+          updatedAt: input.task.updatedAt,
+          assignee: input.task.assignee,
+          brief: input.task.brief,
+          caption: input.task.caption,
+          optionalFileName: input.task.optionalFileName,
+          thumbnailUrl: input.task.thumbnailUrl,
+          previewUrl: input.task.previewUrl,
+          originalFileUrl: input.task.originalFileUrl,
+          mediaType: input.task.mediaType,
+          previewLabel: input.task.previewLabel,
+          previewType: input.task.previewType,
+          currentVersionId: input.task.currentVersionId,
+        },
+      ]),
+    );
+    writeFallbackCollection(
+      FALLBACK_STORAGE_KEYS.taskVersions,
+      mergeById(currentVersions, [input.version]),
+    );
     return;
   }
 
@@ -484,10 +637,14 @@ export async function createCalendarTaskRecord(input: {
       brief: input.task.brief,
       caption: input.task.caption,
       optional_file_name: input.task.optionalFileName,
+      thumbnail_url: input.task.thumbnailUrl,
+      preview_url: input.task.previewUrl,
+      original_file_url: input.task.originalFileUrl,
+      media_type: input.task.mediaType,
       platform: input.task.platform,
       preview_label: input.task.previewLabel,
       preview_type: input.task.previewType,
-      current_version_id: input.version.id,
+      current_version_id: null,
     } as never,
   );
 
@@ -505,10 +662,117 @@ export async function createCalendarTaskRecord(input: {
       created_by: input.version.createdBy,
       change_summary: input.version.changeSummary,
       preview_summary: input.version.previewSummary,
+      thumbnail_url: input.version.thumbnailUrl,
+      preview_url: input.version.previewUrl,
+      original_file_url: input.version.originalFileUrl,
+      media_type: input.version.mediaType,
     } as never,
   );
 
   if (versionError) {
     throw versionError;
+  }
+
+  const { error: updateTaskError } = await client
+    .from("tasks")
+    .update(
+      {
+        current_version_id: input.version.id,
+      } as never,
+    )
+    .eq("id", input.task.id);
+
+  if (updateTaskError) {
+    throw updateTaskError;
+  }
+}
+
+export async function createRequestRecord(request: MockRequest) {
+  const client = getSupabaseClient();
+
+  if (!client) {
+    const current = readFallbackCollection<MockRequest>(FALLBACK_STORAGE_KEYS.requests, []);
+    writeFallbackCollection(FALLBACK_STORAGE_KEYS.requests, mergeById(current, [request]));
+    return request;
+  }
+
+  const { data, error } = await client
+    .from("requests")
+    .insert(
+      {
+        id: request.id,
+        brand_id: request.brandId,
+        client_user_id: request.clientUserId,
+        client_name: request.clientName,
+        title: request.title,
+        description: request.description,
+        platform: request.platform,
+        content_type: request.contentType,
+        requested_publish_date: request.requestedPublishDate,
+        deadline: request.dueDate,
+        priority: request.priority,
+        attachment_name: request.attachmentName,
+        attachment_url: request.attachmentUrl,
+        media_type: request.mediaType,
+        notes: request.note,
+        status: request.status,
+        requester_name: request.requesterName,
+        requester_email: request.requesterEmail,
+        assigned_to: request.assignedTo,
+        converted_task_id: request.convertedTaskId,
+      } as never,
+    )
+    .select("*")
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapRequestRow(data as Parameters<typeof mapRequestRow>[0]);
+}
+
+export async function updateRequestRecord(input: {
+  requestId: string;
+  status: RequestStatus;
+  assignedTo?: string | null;
+  convertedTaskId?: string | null;
+}) {
+  const client = getSupabaseClient();
+
+  if (!client) {
+    const current = readFallbackCollection<MockRequest>(FALLBACK_STORAGE_KEYS.requests, []);
+    writeFallbackCollection(
+      FALLBACK_STORAGE_KEYS.requests,
+      current.map((request) =>
+        request.id === input.requestId
+          ? {
+              ...request,
+              status: input.status,
+              assignedTo: input.assignedTo === undefined ? request.assignedTo : input.assignedTo,
+              convertedTaskId:
+                input.convertedTaskId === undefined ? request.convertedTaskId : input.convertedTaskId,
+              updatedAt: getFallbackCreatedAt(),
+            }
+          : request,
+      ),
+    );
+    return;
+  }
+
+  const { error } = await client
+    .from("requests")
+    .update(
+      {
+        status: input.status,
+        assigned_to: input.assignedTo,
+        converted_task_id: input.convertedTaskId,
+        updated_at: new Date().toISOString(),
+      } as never,
+    )
+    .eq("id", input.requestId);
+
+  if (error) {
+    throw error;
   }
 }

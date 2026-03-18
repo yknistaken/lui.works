@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Clock3, UserRound } from "lucide-react";
 
+import { MediaPreview } from "@/components/shared/media-preview";
 import { StatusPill } from "@/components/shared/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -28,6 +29,15 @@ export function CalendarTaskCard({ task, compact = false }: CalendarTaskCardProp
     <Link href={`/projects/${task.id}`} className="block">
       <Card className="rounded-[22px] border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
         <CardContent className={cn("space-y-3 p-4", compact && "p-3")}>
+          <MediaPreview
+            thumbnailUrl={task.thumbnailUrl}
+            previewUrl={task.previewUrl}
+            originalFileUrl={task.originalFileUrl}
+            mediaType={task.mediaType}
+            alt={`${task.title} önizlemesi`}
+            aspectClassName={compact ? "aspect-[16/10]" : "aspect-[4/3]"}
+          />
+
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={cn("rounded-full border-0 px-2.5 py-1 text-[11px] font-semibold", platformClasses[task.platform])}>
               {task.platform}

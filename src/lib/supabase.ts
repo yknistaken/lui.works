@@ -83,6 +83,10 @@ type Database = {
           brief: string | null;
           caption: string | null;
           optional_file_name: string | null;
+          thumbnail_url: string | null;
+          preview_url: string | null;
+          original_file_url: string | null;
+          media_type: "image" | "video" | "document" | "other" | null;
           platform: "Instagram" | "Facebook" | "TikTok" | "LinkedIn" | "YouTube" | null;
           preview_label: string | null;
           preview_type: string | null;
@@ -103,6 +107,10 @@ type Database = {
           brief?: string | null;
           caption?: string | null;
           optional_file_name?: string | null;
+          thumbnail_url?: string | null;
+          preview_url?: string | null;
+          original_file_url?: string | null;
+          media_type?: "image" | "video" | "document" | "other" | null;
           platform?: Database["public"]["Tables"]["tasks"]["Row"]["platform"];
           preview_label?: string | null;
           preview_type?: string | null;
@@ -121,6 +129,10 @@ type Database = {
           created_by: string | null;
           change_summary: string | null;
           preview_summary: string | null;
+          thumbnail_url: string | null;
+          preview_url: string | null;
+          original_file_url: string | null;
+          media_type: "image" | "video" | "document" | "other" | null;
         };
         Insert: {
           id?: string;
@@ -132,6 +144,10 @@ type Database = {
           created_by?: string | null;
           change_summary?: string | null;
           preview_summary?: string | null;
+          thumbnail_url?: string | null;
+          preview_url?: string | null;
+          original_file_url?: string | null;
+          media_type?: "image" | "video" | "document" | "other" | null;
         };
         Update: Partial<Database["public"]["Tables"]["task_versions"]["Insert"]>;
       };
@@ -180,6 +196,71 @@ type Database = {
           created_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["approvals"]["Insert"]>;
+      };
+      requests: {
+        Row: {
+          id: string;
+          brand_id: string;
+          client_user_id: string | null;
+          client_name: string | null;
+          title: string;
+          description: string | null;
+          platform: "Instagram" | "Facebook" | "TikTok" | "LinkedIn" | "YouTube" | null;
+          content_type: string | null;
+          requested_publish_date: string | null;
+          deadline: string | null;
+          priority: "dusuk" | "orta" | "yuksek" | "acil" | null;
+          attachment_name: string | null;
+          attachment_url: string | null;
+          media_type: "image" | "video" | "document" | "other" | null;
+          notes: string | null;
+          status:
+            | "new_request"
+            | "in_review"
+            | "accepted"
+            | "planned"
+            | "rejected"
+            | "completed"
+            | null;
+          requester_name: string | null;
+          requester_email: string | null;
+          assigned_to: string | null;
+          converted_task_id: string | null;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          brand_id: string;
+          client_user_id?: string | null;
+          client_name?: string | null;
+          title: string;
+          description?: string | null;
+          platform?: Database["public"]["Tables"]["tasks"]["Row"]["platform"];
+          content_type?: string | null;
+          requested_publish_date?: string | null;
+          deadline?: string | null;
+          priority?: "dusuk" | "orta" | "yuksek" | "acil" | null;
+          attachment_name?: string | null;
+          attachment_url?: string | null;
+          media_type?: "image" | "video" | "document" | "other" | null;
+          notes?: string | null;
+          status?:
+            | "new_request"
+            | "in_review"
+            | "accepted"
+            | "planned"
+            | "rejected"
+            | "completed"
+            | null;
+          requester_name?: string | null;
+          requester_email?: string | null;
+          assigned_to?: string | null;
+          converted_task_id?: string | null;
+          created_at?: string | null;
+          updated_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["requests"]["Insert"]>;
       };
     };
     Views: Record<string, never>;

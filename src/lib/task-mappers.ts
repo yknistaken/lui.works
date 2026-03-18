@@ -4,6 +4,7 @@ import {
   type MockBrand,
   type MockComment,
   type MockProject,
+  type MockRequest,
   type MockTask,
   type MockTaskVersion,
   type TaskDetail,
@@ -52,6 +53,10 @@ type DatabaseTask = {
   brief: string | null;
   caption: string | null;
   optional_file_name: string | null;
+  thumbnail_url: string | null;
+  preview_url: string | null;
+  original_file_url: string | null;
+  media_type: MockTask["mediaType"] | null;
   platform: MockTask["platform"] | null;
   preview_label: string | null;
   preview_type: string | null;
@@ -68,6 +73,10 @@ type DatabaseTaskVersion = {
   created_by: string | null;
   change_summary: string | null;
   preview_summary: string | null;
+  thumbnail_url: string | null;
+  preview_url: string | null;
+  original_file_url: string | null;
+  media_type: MockTaskVersion["mediaType"] | null;
 };
 
 type DatabaseComment = {
@@ -90,6 +99,31 @@ type DatabaseApproval = {
   decision: "approved" | "revision_requested";
   note: string | null;
   created_at: string | null;
+};
+
+type DatabaseRequest = {
+  id: string;
+  brand_id: string;
+  client_user_id: string | null;
+  client_name: string | null;
+  title: string;
+  description: string | null;
+  platform: MockTask["platform"] | null;
+  content_type: string | null;
+  requested_publish_date: string | null;
+  deadline: string | null;
+  priority: MockRequest["priority"] | null;
+  attachment_name: string | null;
+  attachment_url: string | null;
+  media_type: MockRequest["mediaType"] | null;
+  notes: string | null;
+  status: MockRequest["status"] | null;
+  requester_name: string | null;
+  requester_email: string | null;
+  assigned_to: string | null;
+  converted_task_id: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 };
 
 export type WorkspaceSnapshot = {
@@ -205,6 +239,10 @@ export function mapTaskRow(row: DatabaseTask): MockTask {
     brief: row.brief ?? "Supabase task kaydindan gelen icerik brieffi.",
     caption: row.caption ?? "Caption henuz tanimlanmadi.",
     optionalFileName: row.optional_file_name ?? null,
+    thumbnailUrl: row.thumbnail_url ?? null,
+    previewUrl: row.preview_url ?? null,
+    originalFileUrl: row.original_file_url ?? null,
+    mediaType: row.media_type ?? null,
     previewLabel: row.preview_label ?? "Preview notu henuz girilmedi",
     previewType: row.preview_type ?? "Icerik onizlemesi",
     currentVersionId: row.current_version_id ?? "",
@@ -222,6 +260,10 @@ export function mapTaskVersionRow(row: DatabaseTaskVersion): MockTaskVersion {
     createdBy: row.created_by ?? "Ajans",
     changeSummary: row.change_summary ?? "Versiyon guncellemesi kaydedildi.",
     previewSummary: row.preview_summary ?? "Preview summary kaydi bulunmuyor.",
+    thumbnailUrl: row.thumbnail_url ?? null,
+    previewUrl: row.preview_url ?? null,
+    originalFileUrl: row.original_file_url ?? null,
+    mediaType: row.media_type ?? null,
   };
 }
 
@@ -248,6 +290,35 @@ export function mapApprovalRow(row: DatabaseApproval): MockApproval {
     decision: row.decision,
     note: row.note ?? "",
     createdAt: formatTimeLabel(row.created_at),
+  };
+}
+
+export function mapRequestRow(row: DatabaseRequest): MockRequest {
+  return {
+    id: row.id,
+    brandId: row.brand_id,
+    clientUserId: row.client_user_id ?? row.requester_email ?? "",
+    clientName: row.client_name ?? row.requester_name ?? "Müşteri",
+    title: row.title,
+    description: row.description ?? "",
+    platform: row.platform ?? "Instagram",
+    contentType: row.content_type ?? "Post",
+    requestedPublishDate: row.requested_publish_date
+      ? row.requested_publish_date.slice(0, 10)
+      : "2026-03-18",
+    dueDate: row.deadline ? row.deadline.slice(0, 10) : "2026-03-18",
+    priority: row.priority ?? "orta",
+    attachmentName: row.attachment_name,
+    attachmentUrl: row.attachment_url ?? null,
+    mediaType: row.media_type ?? null,
+    note: row.notes ?? "",
+    status: row.status ?? "new_request",
+    requesterName: row.requester_name ?? row.client_name ?? "Müşteri",
+    requesterEmail: row.requester_email ?? row.client_user_id ?? "",
+    assignedTo: row.assigned_to,
+    createdAt: formatTimeLabel(row.created_at),
+    updatedAt: formatTimeLabel(row.updated_at),
+    convertedTaskId: row.converted_task_id,
   };
 }
 

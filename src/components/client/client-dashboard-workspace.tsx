@@ -4,7 +4,7 @@ import { QueueCard } from "@/components/dashboard/queue-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { PageSection } from "@/components/shared/page-section";
 import { useTasks } from "@/components/providers/tasks-provider";
-import { getRecentActivities, getTodayScheduledTasks } from "@/lib/workspace";
+import { getRecentActivities } from "@/lib/workspace";
 
 type ClientDashboardWorkspaceProps = {
   brandIds: string[];
@@ -16,7 +16,17 @@ export function ClientDashboardWorkspace({ brandIds }: ClientDashboardWorkspaceP
   const pendingApprovals = visibleTasks.filter((item) => item.status === "client_review");
   const revisions = visibleTasks.filter((item) => item.status === "revision_requested");
   const approved = visibleTasks.filter((item) => item.status === "approved" || item.status === "ready_to_publish");
-  const todayScheduled = getTodayScheduledTasks(visibleTasks);
+  const thisWeekScheduled = visibleTasks.filter((task) => {
+    const taskDate = new Date(`${task.scheduledDate}T00:00:00`);
+    const today = new Date("2026-03-18T00:00:00");
+    const diff = (taskDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
+    return diff >= 0 && diff <= 7;
+  });
+  const nearestPlanned = [...visibleTasks]
+    .sort((a, b) =>
+      `${a.scheduledDate}T${a.scheduledTime}`.localeCompare(`${b.scheduledDate}T${b.scheduledTime}`),
+    )
+    .slice(0, 5);
   const recentDecisions = getRecentActivities(visibleTasks, getTaskActivity).filter(
     (item) => item.kind === "approval",
   );
@@ -34,7 +44,7 @@ export function ClientDashboardWorkspace({ brandIds }: ClientDashboardWorkspaceP
       <section className="grid gap-4 md:grid-cols-3">
         <StatCard label="Markaya Ait İşler" value={String(visibleTasks.length)} change="Görünen kayıt" />
         <StatCard label="Bekleyen Onay" value={String(pendingApprovals.length)} change="Sizden aksiyon" />
-        <StatCard label="Yaklaşan Yayınlar" value={String(todayScheduled.length)} change="Bugün planlı" />
+        <StatCard label="Yaklaşan Yayınlar" value={String(thisWeekScheduled.length)} change="Bu hafta planlı" />
       </section>
 
       <section className="grid gap-6 xl:grid-cols-2">
@@ -68,6 +78,22 @@ export function ClientDashboardWorkspace({ brandIds }: ClientDashboardWorkspaceP
             title: task.title,
             meta: `${task.platform} | ${task.scheduledDate} ${task.scheduledTime}`,
             status: task.currentVersion.label,
+          }))}
+        />
+        <QueueCard
+          title="En yakın 5 planlı içerik"
+          items={nearestPlanned.map((task) => ({
+            title: task.title,
+            meta: `${task.platform} | ${task.scheduledDate} ${task.scheduledTime}`,
+            status: task.status === "client_review" ? "Onay bekliyor" : task.currentVersion.label,
+          }))}
+        />
+        <QueueCard
+          title="Bu hafta yayınlanacak içerikler"
+          items={thisWeekScheduled.map((task) => ({
+            title: task.title,
+            meta: `${task.contentType} | ${task.scheduledDate}`,
+            status: task.scheduledTime,
           }))}
         />
       </section>

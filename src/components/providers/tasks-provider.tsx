@@ -14,12 +14,15 @@ import {
   archiveBrandRecord,
   createBrandRecord,
   createCalendarTaskRecord,
+  createRequestRecord,
   createProjectRecord,
+  fetchRequests,
   fetchWorkspaceSnapshot,
   insertComment as persistComment,
   insertApprovalAndUpdateTask,
   createTaskVersionAndUpdateTask,
   insertSystemComment,
+  updateRequestRecord,
   updateBrandRecord,
   updateTaskStatus,
 } from "@/lib/tasks-repository";
@@ -79,6 +82,10 @@ type CreateCalendarTaskInput = {
   scheduledTime: string;
   assignedUser: string;
   optionalFileName: string | null;
+  thumbnailUrl: string | null;
+  previewUrl: string | null;
+  originalFileUrl: string | null;
+  mediaType: MockTask["mediaType"];
   submitMode: "draft" | "client_review";
 };
 
@@ -97,6 +104,8 @@ type BrandFormInput = {
 
 type CreateRequestInput = {
   brandId: string;
+  clientUserId?: string;
+  clientName?: string;
   title: string;
   description: string;
   platform: SocialPlatform;
@@ -105,6 +114,8 @@ type CreateRequestInput = {
   dueDate: string;
   priority: RequestPriority;
   attachmentName: string | null;
+  attachmentUrl?: string | null;
+  mediaType?: MockRequest["mediaType"];
   note: string;
   requesterName: string;
   requesterEmail: string;
@@ -139,6 +150,7 @@ type TasksContextValue = {
   createVersion: (taskId: string, actorName: string) => Promise<void>;
   createCalendarTask: (input: CreateCalendarTaskInput) => Promise<string>;
   sendUpdatedToClient: (taskId: string, actorName: string) => Promise<void>;
+  notify: (message: string, tone?: "success" | "info" | "error") => void;
   dismissToast: () => void;
 };
 
@@ -206,7 +218,8 @@ export function TasksProvider({
         setBrands(result.data.brands);
         setProjects(result.data.projects);
         setTasks(toTaskDetails(result.data));
-        setRequests(fallbackRequests);
+        const requestsResult = await fetchRequests(session);
+        setRequests(requestsResult.data);
 
         if (result.source === "fallback") {
           setToast({
@@ -224,7 +237,7 @@ export function TasksProvider({
         setBrands(fallbackSnapshot.brands);
         setProjects(fallbackSnapshot.projects);
         setTasks(toTaskDetails(fallbackSnapshot));
-        setRequests(fallbackRequests);
+        setRequests(await fetchRequests(session).then((result) => result.data).catch(() => fallbackRequests));
         setToast({
           id: Date.now(),
           tone: "error",
@@ -292,9 +305,12 @@ export function TasksProvider({
 
   const createRequest = useCallback(
     async (input: CreateRequestInput) => {
-      const nextRequest: MockRequest = {
+      const previousRequests = requests;
+      const optimisticRequest: MockRequest = {
         id: `request-${Date.now()}`,
         brandId: input.brandId,
+        clientUserId: input.clientUserId ?? session?.email ?? input.requesterEmail,
+        clientName: input.clientName ?? session?.name ?? input.requesterName,
         title: input.title.trim(),
         description: input.description.trim(),
         platform: input.platform,
@@ -303,6 +319,8 @@ export function TasksProvider({
         dueDate: input.dueDate,
         priority: input.priority,
         attachmentName: input.attachmentName,
+        attachmentUrl: input.attachmentUrl ?? null,
+        mediaType: input.mediaType ?? null,
         note: input.note.trim(),
         status: "new_request",
         requesterName: input.requesterName,
@@ -313,14 +331,29 @@ export function TasksProvider({
         convertedTaskId: null,
       };
 
-      setRequests((current) => [nextRequest, ...current]);
-      pushToast("Talep gonderildi.");
+      setRequests((current) => [optimisticRequest, ...current]);
+
+      try {
+        const savedRequest = await createRequestRecord(optimisticRequest);
+        setRequests((current) => [
+          savedRequest,
+          ...current.filter((item) => item.id !== optimisticRequest.id),
+        ]);
+        pushToast("Talep gönderildi.");
+      } catch (error) {
+        setRequests(previousRequests);
+        pushToast(
+          error instanceof Error ? `Talep kaydedilemedi: ${error.message}` : "Talep kaydedilemedi.",
+          "error",
+        );
+      }
     },
-    [pushToast],
+    [pushToast, requests, session?.email, session?.name],
   );
 
   const updateRequestStatus = useCallback(
     async (requestId: string, status: RequestStatus, assignedTo?: string | null) => {
+      const previousRequests = requests;
       setRequests((current) =>
         current.map((request) =>
           request.id === requestId
@@ -334,9 +367,22 @@ export function TasksProvider({
         ),
       );
 
-      pushToast("Talep guncellendi.");
+      try {
+        await updateRequestRecord({
+          requestId,
+          status,
+          assignedTo: assignedTo === undefined ? null : assignedTo,
+        });
+        pushToast("Talep güncellendi.");
+      } catch (error) {
+        setRequests(previousRequests);
+        pushToast(
+          error instanceof Error ? `Talep güncellenemedi: ${error.message}` : "Talep güncellenemedi.",
+          "error",
+        );
+      }
     },
-    [pushToast],
+    [pushToast, requests],
   );
 
   const createBrand = useCallback(
@@ -779,6 +825,10 @@ export function TasksProvider({
         createdBy: actorName,
         changeSummary: "Musteri notlarina gore yeni versiyon hazirlandi.",
         previewSummary: "Guncel versiyon musteriden gelen son yorumlara gore yenilendi.",
+        thumbnailUrl: task.currentVersion.thumbnailUrl ?? task.thumbnailUrl,
+        previewUrl: task.currentVersion.previewUrl ?? task.previewUrl,
+        originalFileUrl: task.currentVersion.originalFileUrl ?? task.originalFileUrl,
+        mediaType: task.currentVersion.mediaType ?? task.mediaType,
       };
       const optimisticComment: MockComment = {
         id: `comment-${Date.now() + 2}`,
@@ -811,6 +861,10 @@ export function TasksProvider({
           title: optimisticVersion.title,
           changeSummary: optimisticVersion.changeSummary,
           previewSummary: optimisticVersion.previewSummary,
+          thumbnailUrl: optimisticVersion.thumbnailUrl,
+          previewUrl: optimisticVersion.previewUrl,
+          originalFileUrl: optimisticVersion.originalFileUrl,
+          mediaType: optimisticVersion.mediaType,
           nextStatus: "updated",
         });
         const savedComment = await insertSystemComment({
@@ -864,6 +918,10 @@ export function TasksProvider({
         createdBy: input.assignedUser,
         changeSummary: "Takvim uzerinden ilk icerik versiyonu olusturuldu.",
         previewSummary: input.brief || "Takvim uzerinden yeni icerik olusturuldu.",
+        thumbnailUrl: input.thumbnailUrl,
+        previewUrl: input.previewUrl,
+        originalFileUrl: input.originalFileUrl,
+        mediaType: input.mediaType,
       };
       const newTask: TaskDetail = {
         id: nextTaskId,
@@ -881,6 +939,10 @@ export function TasksProvider({
         brief: input.brief,
         caption: input.caption,
         optionalFileName: input.optionalFileName,
+        thumbnailUrl: input.thumbnailUrl,
+        previewUrl: input.previewUrl,
+        originalFileUrl: input.originalFileUrl,
+        mediaType: input.mediaType,
         previewLabel: input.optionalFileName ?? "Taslak icerik",
         previewType: `${input.platform} ${input.contentType}`,
         currentVersionId: nextVersionId,
@@ -905,8 +967,8 @@ export function TasksProvider({
         });
         pushToast(
           input.submitMode === "client_review"
-            ? "Icerik olusturuldu ve musteri onayina gonderildi."
-            : "Icerik taslak olarak takvime eklendi.",
+            ? "İçerik müşteri onayına gönderildi"
+            : "İçerik taslak olarak kaydedildi",
         );
       } catch (error) {
         setTasks(previousTasks);
@@ -925,6 +987,8 @@ export function TasksProvider({
   const convertRequestToTask = useCallback(
     async (requestId: string, actorName: string) => {
       const request = getRequestById(requestId);
+      const previousTasks = tasks;
+      const previousRequests = requests;
 
       if (!request) {
         pushToast("Talep bulunamadi.", "error");
@@ -944,6 +1008,10 @@ export function TasksProvider({
         createdBy: actorName,
         changeSummary: "Musteri talebi operasyon task'ina donusturuldu.",
         previewSummary: request.description,
+        thumbnailUrl: request.mediaType === "image" ? request.attachmentUrl : null,
+        previewUrl: request.attachmentUrl,
+        originalFileUrl: request.attachmentUrl,
+        mediaType: request.mediaType,
       };
       const brand = brands.find((item) => item.id === request.brandId) ?? brands[0];
       const newTask: TaskDetail = {
@@ -962,6 +1030,10 @@ export function TasksProvider({
         brief: request.description,
         caption: request.note || "Talepten olusan yeni icerik task'i.",
         optionalFileName: request.attachmentName,
+        thumbnailUrl: request.mediaType === "image" ? request.attachmentUrl : null,
+        previewUrl: request.attachmentUrl,
+        originalFileUrl: request.attachmentUrl,
+        mediaType: request.mediaType,
         previewLabel: request.attachmentName ?? "Talepten olusan taslak",
         previewType: `${request.platform} ${request.contentType}`,
         currentVersionId: nextVersionId,
@@ -990,10 +1062,33 @@ export function TasksProvider({
         ),
       );
 
-      pushToast("Talep goreve donusturuldu.");
+      try {
+        await createCalendarTaskRecord({
+          task: newTask,
+          version: createdVersion,
+        });
+        await updateRequestRecord({
+          requestId,
+          status: "planned",
+          assignedTo: request.assignedTo ?? actorName,
+          convertedTaskId: nextTaskId,
+        });
+        pushToast("Talep göreve dönüştürüldü.");
+      } catch (error) {
+        setTasks(previousTasks);
+        setRequests(previousRequests);
+        pushToast(
+          error instanceof Error
+            ? `Talep göreve dönüştürülemedi: ${error.message}`
+            : "Talep göreve dönüştürülemedi.",
+          "error",
+        );
+        return null;
+      }
+
       return nextTaskId;
     },
-    [brands, getRequestById, projects, pushToast],
+    [brands, getRequestById, projects, pushToast, requests, tasks],
   );
 
   const sendUpdatedToClient = useCallback(
@@ -1077,6 +1172,7 @@ export function TasksProvider({
       createVersion: createUpdatedVersion,
       createCalendarTask,
       sendUpdatedToClient,
+      notify: pushToast,
       dismissToast: () => setToast(null),
     }),
     [
@@ -1103,6 +1199,7 @@ export function TasksProvider({
       createUpdatedVersion,
       createCalendarTask,
       sendUpdatedToClient,
+      pushToast,
     ],
   );
 
