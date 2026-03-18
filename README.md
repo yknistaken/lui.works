@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# lui dijital Operasyon Merkezi
 
-## Getting Started
+Bu proje, dijital reklam ajanslari icin operasyon, icerik planlama ve musteri onay sureclerini tek panelde toplayan Next.js tabanli bir yonetim uygulamasidir.
 
-First, run the development server:
+## Neler Var
+
+- Admin, ajans ekibi ve musteri rol bazli panel akislari
+- Demo login ve cookie tabanli oturum
+- Kontrol paneli metrikleri ve son aktivite akisi
+- Marka yonetimi: ekleme, duzenleme, arsivleme, detay
+- Proje ve gorev listesi ile gorev detay ekrani
+- Versiyon, yorum, onay ve revize akislari
+- Icerik takvimi: ay, hafta ve liste gorunumu
+- Musteri talep modulu
+- Supabase repository katmani + fallback mock state
+
+## Teknoloji
+
+- Next.js App Router
+- Tailwind CSS
+- shadcn/ui + Base UI primitive'leri
+- Supabase JS client
+- Provider + hooks tabanli local state / optimistic update yapisi
+
+## Calistirma
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Uygulama varsayilan olarak `http://localhost:3000` uzerinden acilir.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo Hesaplar
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Admin: `cihad@lui.works` / `Cihad123!`
+- Admin: `kaan@lui.works` / `Kaan123!`
+- Ajans: `hilal@lui.works` / `Hilal123!`
+- Ajans: `busra@lui.works` / `Busra123!`
+- Musteri: `selin@lui.works` / `Selin123!`
+- Musteri: `muharrem@lui.works` / `Muharrem123!`
+- Musteri: `mustafa@lui.works` / `Mustafa123!`
+- Musteri: `kadir@lui.works` / `Kadir123!`
+- Musteri: `fatih@lui.works` / `Fatih123!`
+- Musteri: `pelin@lui.works` / `Pelin123!`
+- Musteri: `yunus@lui.works` / `Yunus123!`
+- Musteri: `sertan@lui.works` / `Sertan123!`
+- Musteri: `caner@lui.works` / `Caner123!`
+- Musteri: `cetin@lui.works` / `Cetin123!`
 
-## Learn More
+## Environment Variables
 
-To learn more about Next.js, take a look at the following resources:
+`.env.local` icine su degiskenleri ekleyin:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Bu degiskenler yoksa uygulama otomatik olarak mock data ile calismaya devam eder.
 
-## Deploy on Vercel
+## Supabase Kurulumu
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Beklenen tablolar:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `brands`
+- `projects`
+- `tasks`
+- `task_versions`
+- `comments`
+- `approvals`
+
+Brand tablosunda uygulamanin kullandigi ek alanlar:
+
+- `client_manager_name`
+- `client_manager_phone`
+- `agency_manager`
+- `assigned_team_members` (`text[]`)
+- `active_social_platforms` (`text[]`)
+- `status`
+- `logo_url`
+
+Task tablosunda beklenen ek alanlar:
+
+- `scheduled_date`
+- `scheduled_time`
+- `platform`
+- `brief`
+- `caption`
+- `optional_file_name`
+
+RLS ve policy baslangici icin [supabase/policies.sql](/Users/ykn/Desktop/ajansdg/supabase/policies.sql) dosyasini kullanabilirsiniz.
+
+## Mimari Notlar
+
+- `src/components/providers/tasks-provider.tsx`
+  Uygulamanin merkezi state katmani. UI once optimistic update yapar, sonra repository uzerinden Supabase write dener.
+- `src/lib/tasks-repository.ts`
+  Read/write operasyonlarini Supabase'e tasir.
+- `src/lib/mock-data.ts`
+  Demo ve fallback veri modeli.
+
+## Dogrulama
+
+```bash
+npm run lint
+npx next build --webpack
+```
